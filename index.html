@@ -508,6 +508,8 @@ const liveText = document.getElementById("liveText");
 
 onValue(eventosRef, (snap) => {
   eventos = snap.val() || {};
+  cargarConfig(eventos._config || {});
+  delete eventos._config;
   liveDot.classList.remove("off");
   liveText.textContent = "Sincronizado";
   render();
@@ -1197,12 +1199,11 @@ function aplicar(c){
   VINO = rgb(c.colorPdf); VINO_SUAVE = mix(VINO,255,.2);
 }
 
-onValue(ref(db, "config"), snap => {
-  const v = snap.val() || {};
+function cargarConfig(v){
   cfg = { ...DEF, ...v, precios:{ ...BASE, ...v.precios }, extras:v.extras || [] };
   cfgLista = true;
-  aplicar(cfg); render();
-}, () => { cfgLista = false; });
+  aplicar(cfg);
+}
 
 const campos = { cNegocio:"negocio", cTitulo:"titulo", cConcepto:"concepto", cSubtitulo:"subtitulo", cPie:"pie", cCondiciones:"condiciones", cTema:"tema", cFuente:"fuente", cColor:"color", cColorPdf:"colorPdf", cLuces:"luces" };
 const nums = { cSalon:"salon", cMesa:"mesa", cInflable:"inflable", cSnacks:"snacks", cDeposito:"deposito" };
@@ -1229,8 +1230,8 @@ const cerrarAdmin = () => { $("admin").classList.remove("open"); aplicar(cfg); }
 $("adminBtn").onclick = () => { $("pinBox").hidden = false; $("adminBody").hidden = true; $("pinInput").value = ""; $("admin").classList.add("open"); };
 $("adminClose").onclick = cerrarAdmin;
 $("pinBtn").onclick = () => {
-  if(!cfgLista) return alert("No se ha podido cargar la configuración. Revisa tu conexión y las reglas de Firebase.");
-  if($("pinInput").value !== cfg.pin) return alert("PIN incorrecto.");
+  if(!cfgLista) return alert("No se ha podido cargar la configuración. Espera a que arriba diga Sincronizado.");
+  if($("pinInput").value.trim() !== String(cfg.pin)) return alert("PIN incorrecto.");
   for(const id in campos) $(id).value = cfg[campos[id]];
   for(const id in nums) $(id).value = cfg.precios[nums[id]];
   $("cMaxMesas").value = cfg.maxMesas; $("cPin").value = "";
@@ -1241,9 +1242,9 @@ $("pinInput").onkeydown = e => { if(e.key === "Enter") $("pinBtn").click(); };
 $("addExtra").onclick = () => filaExtra({ id:"s"+Date.now(), nombre:"", precio:"" });
 ["cTema","cFuente","cColor","cLuces"].forEach(id => $(id).addEventListener("input", () => aplicar(leerCampos())));
 $("adminSave").onclick = () => {
-  set(ref(db, "config"), leerCampos())
+  set(ref(db, "eventos/_config"), leerCampos())
     .then(() => { cerrarAdmin(); alert("Cambios guardados."); })
-    .catch(() => alert("No se guardó. En las reglas de Firebase falta permitir leer y escribir en \"config\"."));
+    .catch(() => alert("No se guardó. Revisa tu conexión o las reglas de Firebase."));
 };
 $("backupBtn").onclick = () => {
   const a = document.createElement("a");
