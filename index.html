@@ -454,9 +454,7 @@
 
 <div class="overlay" id="admin"><div class="sheet">
   <div class="sheet-head"><h2>Administrador</h2><button class="close-btn" id="adminClose">✕</button></div>
-  <div id="pinBox"><label>PIN</label><input type="password" id="pinInput" inputmode="numeric" style="width:100%;padding:11px;border-radius:11px">
-    <div class="actions"><button class="btn btn-save" id="pinBtn">Entrar</button></div></div>
-  <div id="adminBody" hidden>
+  <div id="adminBody">
     <h3 class="admin-h">Precios</h3><label>Renta de la palapa</label><input type="number" id="cSalon" min="0"><label>Mesa extra (cada una)</label><input type="number" id="cMesa" min="0"><label>Máximo de mesas extra</label><input type="number" id="cMaxMesas" min="0"><label>Inflable</label><input type="number" id="cInflable" min="0"><label>Barra de snacks</label><input type="number" id="cSnacks" min="0"><label>Depósito</label><input type="number" id="cDeposito" min="0">
     <h3 class="admin-h">Servicios nuevos (nombre y precio)</h3><div id="cExtras"></div><button class="gear" id="addExtra">+ Agregar servicio</button>
     <h3 class="admin-h">Textos</h3><label>Nombre del negocio</label><input type="text" id="cNegocio"><label>Título de la página</label><input type="text" id="cTitulo"><label>Nombre de la renta en la remisión</label><input type="text" id="cConcepto"><label>Subtítulo de la remisión</label><input type="text" id="cSubtitulo"><label>Mensaje al final de la remisión</label><input type="text" id="cPie"><label>Condiciones en la remisión (opcional)</label><textarea id="cCondiciones"></textarea>
@@ -465,7 +463,7 @@
     <label>Letra de títulos</label><select id="cFuente"><option>Sora</option><option>Playfair Display</option><option>Poppins</option><option>Nunito</option></select>
     <div class="row2"><div><label>Color principal</label><input type="color" id="cColor"></div><div><label>Color de la remisión</label><input type="color" id="cColorPdf"></div></div>
     <label>Foquitos de arriba</label><select id="cLuces"><option value="si">Mostrar</option><option value="no">Ocultar</option></select>
-    <h3 class="admin-h">Seguridad y respaldo</h3><label>PIN nuevo (vacío = no cambiar)</label><input type="text" id="cPin" inputmode="numeric">
+    <h3 class="admin-h">Respaldo</h3>
     <button class="gear" id="backupBtn" style="margin-top:10px">Descargar respaldo de eventos</button>
     <div class="actions"><button class="btn btn-save" id="adminSave">Guardar cambios</button></div>
   </div>
@@ -490,7 +488,7 @@ const db = getDatabase(app);
 const eventosRef = ref(db, "eventos");
 
 const BASE = { salon:2000, inflable:250, mesa:120, snacks:300, deposito:250 };
-const DEF = { precios:BASE, maxMesas:6, extras:[], pin:"1234", negocio:"Terraza Granada", titulo:"Calendario de eventos", concepto:"Renta del salón", subtitulo:"Jardín para eventos · Remisión", pie:"Terraza Granada — gracias por su preferencia", condiciones:"", tema:"cafe", fuente:"Sora", color:"#e8a33d", colorPdf:"#6e182a", luces:"si" };
+const DEF = { precios:BASE, maxMesas:6, extras:[], negocio:"Terraza Granada", titulo:"Calendario de eventos", concepto:"Renta del salón", subtitulo:"Jardín para eventos · Remisión", pie:"Terraza Granada — gracias por su preferencia", condiciones:"", tema:"cafe", fuente:"Sora", color:"#e8a33d", colorPdf:"#6e182a", luces:"si" };
 let cfg = DEF, cfgLista = false, precios = BASE, otros = [];
 // Los eventos ya guardados sin precios conservan los precios originales
 const preciosDe = ev => ev && Object.keys(ev).length ? (ev.precios || BASE) : cfg.precios;
@@ -1223,22 +1221,18 @@ function leerCampos(){
   for(const id in nums) c.precios[nums[id]] = Math.max(0, Number($(id).value) || 0);
   c.maxMesas = Math.max(0, Math.floor(Number($("cMaxMesas").value) || 0));
   c.extras = [...$("cExtras").children].map(r => ({ id:r.dataset.id, nombre:r.querySelector(".n").value.trim(), precio:Math.max(0, Number(r.querySelector(".p").value) || 0) })).filter(e => e.nombre);
-  c.pin = $("cPin").value.trim() || cfg.pin;
   return c;
 }
 const cerrarAdmin = () => { $("admin").classList.remove("open"); aplicar(cfg); };
-$("adminBtn").onclick = () => { $("pinBox").hidden = false; $("adminBody").hidden = true; $("pinInput").value = ""; $("admin").classList.add("open"); };
 $("adminClose").onclick = cerrarAdmin;
-$("pinBtn").onclick = () => {
-  if(!cfgLista) return alert("No se ha podido cargar la configuración. Espera a que arriba diga Sincronizado.");
-  if($("pinInput").value.trim() !== String(cfg.pin)) return alert("PIN incorrecto.");
+$("adminBtn").onclick = () => {
+  if(!cfgLista) return alert("Espera a que arriba diga Sincronizado.");
   for(const id in campos) $(id).value = cfg[campos[id]];
   for(const id in nums) $(id).value = cfg.precios[nums[id]];
-  $("cMaxMesas").value = cfg.maxMesas; $("cPin").value = "";
+  $("cMaxMesas").value = cfg.maxMesas;
   $("cExtras").innerHTML = ""; cfg.extras.forEach(filaExtra);
-  $("pinBox").hidden = true; $("adminBody").hidden = false;
+  $("admin").classList.add("open");
 };
-$("pinInput").onkeydown = e => { if(e.key === "Enter") $("pinBtn").click(); };
 $("addExtra").onclick = () => filaExtra({ id:"s"+Date.now(), nombre:"", precio:"" });
 ["cTema","cFuente","cColor","cLuces"].forEach(id => $(id).addEventListener("input", () => aplicar(leerCampos())));
 $("adminSave").onclick = () => {
